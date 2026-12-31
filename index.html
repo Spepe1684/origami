@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Origami & Kirigami Visualizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+
+  <div class="fixed top-4 left-4 z-10 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-slate-900/90 backdrop-blur border border-slate-700/80 p-4 shadow-2xl space-y-4">
+    <div>
+      <h1 class="text-base font-semibold tracking-tight text-white">Origami &amp; Kirigami Simulator</h1>
+      <p class="text-xs text-slate-400">Drag to orbit • Scroll to zoom • Click an edge to cycle M / V / Cut</p>
+    </div>
+
+    <div class="space-y-1.5">
+      <label for="patternSelect" class="block text-xs font-medium text-slate-300">Pattern</label>
+      <select id="patternSelect" class="w-full rounded-lg bg-slate-800 border border-slate-600 px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+        <option value="square">Single Diagonal Fold</option>
+        <option value="waterbomb">Waterbomb Base</option>
+        <option value="kirigamiPop">Kirigami Center Flap (Pre-Cut)</option>
+      </select>
+    </div>
+
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-medium text-slate-300">Fold Amount</span>
+        <span id="foldValue" class="font-mono text-sky-400">40%</span>
+      </div>
+      <input id="foldSlider" type="range" min="0" max="100" value="40" class="w-full accent-sky-500 cursor-pointer" />
+    </div>
+
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-medium text-slate-300">Click Edge Mode</span>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5 text-xs">
+        <button data-mode="M" class="mode-btn rounded-lg py-1.5 font-medium border border-rose-500/60 bg-rose-500/20 text-rose-200">Mountain</button>
+        <button data-mode="V" class="mode-btn rounded-lg py-1.5 font-medium border border-slate-700 bg-slate-800 text-slate-300">Valley</button>
+        <button data-mode="C" class="mode-btn rounded-lg py-1.5 font-medium border border-slate-700 bg-slate-800 text-slate-300">Cut</button>
+      </div>
+    </div>
+
+    <div class="flex gap-2 pt-1">
+      <button id="resetBtn" class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 text-xs font-medium text-slate-100 transition">
+        Reset Sheet
+      </button>
+      <button id="flatBtn" class="flex-1 rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-1.5 text-xs font-medium text-white transition">
+        Flatten (0%)
+      </button>
+    </div>
+
+    <div class="flex items-center gap-3 pt-1 text-[11px] text-slate-400 border-t border-slate-800">
+      <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-0.5 bg-rose-500"></span> Mountain</span>
+      <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-0.5 bg-sky-400"></span> Valley</span>
+      <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-0.5 bg-amber-400 border-b border-dashed"></span> Cut</span>
+    </div>
+  </div>
+
+  <!-- Three.js & OrbitControls via Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
