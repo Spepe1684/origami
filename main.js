@@ -205,3 +205,108 @@ function syncEdgeVisuals() {
     mesh.material.color.setHex(colorForType(c.type));
   });
 }
+
+// --- Lightweight Constraint Solver ---
+const dVec = new THREE.Vector3();
+const axis = new THREE.Vector3();
+const v1 = new THREE.Vector3();
+const v2 = new THREE.Vector3();
+const n1 = new THREE.Vector3();
+const n2 = new THREE.Vector3();
+const cross = new THREE.Vector3();
+
+function solveConstraints(iterations = 12) {
+  const targetMaxAngle = Math.PI * 0.88;
+
+  for (let iter = 0; iter < iterations; iter++) {
+    for (let i = 0; i < springs.length; i++) {
+      const s = springs[i];
+      const pA = nodes[s.a].pos;
+      const pB = nodes[s.b].pos;
+      dVec.subVectors(pB, pA);
+      const dist = dVec.length();
+      if (dist < 1e-6) continue;
+      const diff = (dist - s.restLen) / dist * 0.45;
+      pA.addScaledVector(dVec, diff);
+      pB.addScaledVector(dVec, -diff);
+    }
+
+    if (foldAmount > 0.001) {
+      for (let i = 0; i < creases.length; i++) {
+        const c = creases[i];
+        if (c.type !== 'M' && c.type !== 'V') continue;
+
+        const pA = nodes[c.a].pos;
+        const pB = nodes[c.b].pos;
+        const p1 = nodes[c.opp1].pos;
+        const p2 = nodes[c.opp2].pos;
+
+        axis.subVectors(pB, pA).normalize();
+        v1.subVectors(p1, pA);
+        v2.subVectors(p2, pA);
+
+        n1.crossVectors(axis, v1);
+        n2.crossVectors(v2, axis);
+        if (n1.lengthSq() < 1e-6 || n2.lengthSq() < 1e-6) continue;
+        n1.normalize();
+        n2.normalize();
+
+        const dot = THREE.MathUtils.clamp(n1.dot(n2), -1, 1);
+        cross.crossVectors(n1, n2);
+        const currentAngle = Math.atan2(cross.dot(axis), dot);
+        const sign = c.type === 'M' ? 1 : -1;
+        const targetAngle = sign * foldAmount * targetMaxAngle;
+        const err = (targetAngle - currentAngle) * 0.08;
+
+        p1.addScaledVector(n1, err);
+        p2.addScaledVector(n2, err);
+        pA.addScaledVector(n1, -err * 0.5).addScaledVector(n2, -err * 0.5);
+        pB.addScaledVector(n1, -err * 0.5).addScaledVector(n2, -err * 0.5);
+      }
+    }
+  }
+
+  let avgY = 0;
+  for (let i = 0; i < nodes.length; i++) avgY += nodes[i].pos.y;
+  avgY /= nodes.length;
+  for (let i = 0; i < nodes.length; i++) nodes[i].pos.y -= avgY;
+
+  syncGeometry();
+  syncEdgeVisuals();
+}
+
+// --- Raycasting to Click & Edit Edges ---
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+window.addEventListener('pointerdown', (e) => {
+  if (e.target !== renderer.domElement) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(clickableEdges);
+  if (hits.length > 0) {
+    const idx = hits[0].object.userData.creaseIndex;
+    creases[idx].type = activeEditMode;
+    syncEdgeVisuals();
+
+    const baseKeySet = new Set();
+    springs = springs.filter(s => {
+      const k = edgeKey(s.a, s.b);
+      const isCut = creases.some(c => c.type === 'C' && edgeKey(c.a, c.b) === k);
+      if (!isCut) baseKeySet.add(k);
+      return !isCut;
+    });
+    creases.forEach(c => {
+      const k = edgeKey(c.a, c.b);
+      if (c.type !== 'C' && !baseKeySet.has(k)) {
+        springs.push({
+          a: c.a,
+          b: c.b,
+          restLen: nodes[c.a].rest.distanceTo(nodes[c.b].rest)
+        });
+      }
+    });
+  }
+});
+
