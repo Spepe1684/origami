@@ -310,3 +310,57 @@ window.addEventListener('pointerdown', (e) => {
   }
 });
 
+// --- UI Wiring ---
+const patternSelect = document.getElementById('patternSelect');
+const foldSlider = document.getElementById('foldSlider');
+const foldValue = document.getElementById('foldValue');
+const resetBtn = document.getElementById('resetBtn');
+const flatBtn = document.getElementById('flatBtn');
+const modeBtns = document.querySelectorAll('.mode-btn');
+
+patternSelect.value = currentPatternKey;
+patternSelect.addEventListener('change', (e) => buildModel(e.target.value));
+
+foldSlider.addEventListener('input', (e) => {
+  foldAmount = Number(e.target.value) / 100;
+  foldValue.textContent = `${e.target.value}%`;
+});
+
+resetBtn.addEventListener('click', () => buildModel(currentPatternKey));
+flatBtn.addEventListener('click', () => {
+  foldSlider.value = '0';
+  foldAmount = 0;
+  foldValue.textContent = '0%';
+  nodes.forEach(n => n.pos.copy(n.rest));
+  syncGeometry();
+  syncEdgeVisuals();
+});
+
+modeBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeEditMode = btn.dataset.mode;
+    modeBtns.forEach(b => {
+      b.className = 'mode-btn rounded-lg py-1.5 font-medium border border-slate-700 bg-slate-800 text-slate-300';
+    });
+    if (activeEditMode === 'M') btn.className = 'mode-btn rounded-lg py-1.5 font-medium border border-rose-500/60 bg-rose-500/20 text-rose-200';
+    if (activeEditMode === 'V') btn.className = 'mode-btn rounded-lg py-1.5 font-medium border border-sky-500/60 bg-sky-500/20 text-sky-200';
+    if (activeEditMode === 'C') btn.className = 'mode-btn rounded-lg py-1.5 font-medium border border-amber-500/60 bg-amber-500/20 text-amber-200';
+  });
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// --- Boot & Loop ---
+buildModel(currentPatternKey);
+
+function animate() {
+  requestAnimationFrame(animate);
+  solveConstraints(8);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
